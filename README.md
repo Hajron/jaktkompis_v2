@@ -7,8 +7,10 @@ Hvert innlegg kan få posisjon fra GPS og et øyeblikksbilde av været fra MET N
 Værskjermen viser vind, temperatur og soltider der du står, og kartet viser
 innleggene dine på Kartverkets topografiske kart.
 
-**Versjon 2:** samme app som eksamensversjonen, skrevet om til TypeScript.
-Eksamensversjonen i JavaScript ligger i repoet `jaktkompis`.
+Mappeeksamen (arbeidskrav 3) i React Native, Gokstad Akademiet, høst 2026.
+
+Appen er skrevet i **TypeScript**. Den ble utviklet i JavaScript gjennom arbeidskrav 1 og 2
+og konvertert til TypeScript før levering. JavaScript-versjonen ligger i repoet `jaktkompis`.
 
 ---
 
