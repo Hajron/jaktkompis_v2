@@ -1,13 +1,23 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
 // DEL 1: Én felles kilde for innloggingstilstanden.
 // Provideren legges rundt hele appen i App.js. Alle komponenter under den
 // kan hente økt og bruker med useAuth(), uten at det sendes som props.
-const AuthContext = createContext(null);
+// Det alle som bruker useAuth() får tilgang til.
+type AuthVerdi = {
+  session: Session | null;
+  bruker: User | null;
+  laster: boolean;
+  loggUt: () => Promise<void>;
+};
 
-export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null);
+// null som startverdi: utenfor AuthProvider finnes det ingen verdi.
+const AuthContext = createContext<AuthVerdi | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
   const [laster, setLaster] = useState(true);
 
   useEffect(() => {
@@ -30,12 +40,12 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function loggUt() {
+  async function loggUt(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) throw new Error('Kunne ikke logge ut. Prøv igjen.');
   }
 
-  const verdi = {
+  const verdi: AuthVerdi = {
     session,
     bruker: session?.user ?? null,
     laster,
@@ -46,7 +56,7 @@ export function AuthProvider({ children }) {
 }
 
 // Egen hook, så skjermene slipper å importere både useContext og AuthContext.
-export function useAuth() {
+export function useAuth(): AuthVerdi {
   const verdi = useContext(AuthContext);
   if (!verdi) {
     throw new Error('useAuth må brukes inne i <AuthProvider>');

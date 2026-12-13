@@ -4,6 +4,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { hentLogg } from '../lib/logg';
+import { feilmelding } from '../lib/feilmeldinger';
+import type { LoggInnlegg } from '../typer';
+import type { LoggSkjermProps } from '../navigation/typer';
 import LoggKort from '../components/LoggKort';
 import Laster from '../components/Laster';
 import FeilBoks from '../components/FeilBoks';
@@ -11,9 +14,9 @@ import TomTilstand from '../components/TomTilstand';
 import { farger, rom, tekst, radius, hoyde } from '../theme/theme';
 
 // DEL 2: Read – liste over brukerens logginnlegg.
-export default function LoggScreen({ navigation }) {
+export default function LoggScreen({ navigation }: LoggSkjermProps<'Logg'>) {
   const insets = useSafeAreaInsets();
-  const [innlegg, setInnlegg] = useState([]);
+  const [innlegg, setInnlegg] = useState<LoggInnlegg[]>([]);
   const [laster, setLaster] = useState(true);
   const [oppdaterer, setOppdaterer] = useState(false);
   const [feil, setFeil] = useState('');
@@ -24,7 +27,7 @@ export default function LoggScreen({ navigation }) {
       setInnlegg(await hentLogg());
     } catch (e) {
       // DEL 6: feilen vises i FeilBoks, appen krasjer ikke
-      setFeil(e.message);
+      setFeil(feilmelding(e));
     } finally {
       setLaster(false);
     }

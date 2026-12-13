@@ -7,6 +7,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { hentLogg } from '../lib/logg';
 import { hentMinPosisjon } from '../lib/posisjon';
 import { formatDatoTid } from '../lib/format';
+import { feilmelding } from '../lib/feilmeldinger';
+import type { GpsPosisjon, LoggInnlegg, Posisjon } from '../typer';
+import type { FaneSkjermProps } from '../navigation/typer';
 import FeilBoks from '../components/FeilBoks';
 import { farger, rom, tekst, radius, hoyde } from '../theme/theme';
 
@@ -16,19 +19,27 @@ const KART_URL = process.env.EXPO_PUBLIC_KART_URL;
 const NORGE = { latitude: 61.5, longitude: 9.5, latitudeDelta: 8, longitudeDelta: 8 };
 const ZOOM_NAER = { latitudeDelta: 0.05, longitudeDelta: 0.05 };
 
+// Et innlegg der kompilatoren vet at lat og lng ikke er null.
+type InnleggMedPosisjon = LoggInnlegg & { lat: number; lng: number };
+
+// Type guard: når funksjonen svarer true, vet TypeScript at innlegget har posisjon.
+function harPosisjon(i: LoggInnlegg): i is InnleggMedPosisjon {
+  return i.lat != null && i.lng != null;
+}
+
 // Kart med topografisk kart fra Kartverket, egen posisjon og logginnlegg
 // som har posisjon (f.eks. hvor vilt ble felt).
-export default function KartScreen({ navigation }) {
+export default function KartScreen({ navigation }: FaneSkjermProps<'Kart'>) {
   const insets = useSafeAreaInsets();
-  const kartRef = useRef(null);
+  const kartRef = useRef<MapView>(null);
   const harSentrert = useRef(false); // kartet sentreres på deg bare første gang
-  const [innlegg, setInnlegg] = useState([]);
-  const [minPosisjon, setMinPosisjon] = useState(null);
+  const [innlegg, setInnlegg] = useState<InnleggMedPosisjon[]>([]);
+  const [minPosisjon, setMinPosisjon] = useState<GpsPosisjon | null>(null);
   const [feil, setFeil] = useState('');
 
   const hentData = useCallback(async () => {
     setFeil('');
-    const meldinger = [];
+    const meldinger: string[] = [];
 
     // Posisjon og logg hentes hver for seg: feiler den ene, vises den andre likevel.
     const [posisjon, logg] = await Promise.allSettled([hentMinPosisjon(), hentLogg()]);
@@ -40,13 +51,13 @@ export default function KartScreen({ navigation }) {
         harSentrert.current = true;
       }
     } else {
-      meldinger.push(posisjon.reason.message);
+      meldinger.push(feilmelding(posisjon.reason));
     }
 
     if (logg.status === 'fulfilled') {
-      setInnlegg(logg.value.filter((i) => i.lat != null && i.lng != null));
+      setInnlegg(logg.value.filter(harPosisjon));
     } else {
-      meldinger.push(logg.reason.message);
+      meldinger.push(feilmelding(logg.reason));
     }
 
     setFeil(meldinger.join('\n'));
@@ -59,7 +70,7 @@ export default function KartScreen({ navigation }) {
     }, [hentData])
   );
 
-  function sentrerPa(posisjon) {
+  function sentrerPa(posisjon: Posisjon) {
     kartRef.current?.animateToRegion({
       latitude: posisjon.lat,
       longitude: posisjon.lng,
@@ -73,7 +84,7 @@ export default function KartScreen({ navigation }) {
 
   // Detaljskjermen ligger i Logg-fanen. initial: false legger lista under,
   // så tilbakeknappen går til logglista.
-  function apneInnlegg(id) {
+  function apneInnlegg(id: string) {
     navigation.navigate('LoggFane', { screen: 'LoggDetalj', params: { id }, initial: false });
   }
 

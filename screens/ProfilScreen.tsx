@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { hentLogg } from '../lib/logg';
 import { formatDato } from '../lib/format';
+import { feilmelding } from '../lib/feilmeldinger';
+import type { LoggInnlegg } from '../typer';
 import InfoRad from '../components/InfoRad';
 import Knapp from '../components/Knapp';
 import FeilBoks from '../components/FeilBoks';
@@ -14,7 +16,7 @@ import { farger, rom, tekst, radius } from '../theme/theme';
 export default function ProfilScreen() {
   const insets = useSafeAreaInsets();
   const { bruker, loggUt } = useAuth();
-  const [innlegg, setInnlegg] = useState(null);
+  const [innlegg, setInnlegg] = useState<LoggInnlegg[] | null>(null);
   const [feil, setFeil] = useState('');
 
   const hentInnlegg = useCallback(async () => {
@@ -22,7 +24,7 @@ export default function ProfilScreen() {
     try {
       setInnlegg(await hentLogg());
     } catch (e) {
-      setFeil(e.message);
+      setFeil(feilmelding(e));
     }
   }, []);
 
@@ -36,7 +38,7 @@ export default function ProfilScreen() {
     try {
       await loggUt();
     } catch (e) {
-      Alert.alert('Noe gikk galt', e.message);
+      Alert.alert('Noe gikk galt', feilmelding(e));
     }
   }
 

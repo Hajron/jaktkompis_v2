@@ -3,7 +3,12 @@ import { farger, rom, tekst } from '../theme/theme';
 
 // Én rad med etikett til venstre og verdi til høyre.
 // Tomme verdier vises ikke, så valgfrie felt forsvinner av seg selv.
-export default function InfoRad({ etikett, verdi }) {
+type InfoRadProps = {
+  etikett: string;
+  verdi: string | number | null | undefined;
+};
+
+export default function InfoRad({ etikett, verdi }: InfoRadProps) {
   if (verdi === null || verdi === undefined || verdi === '') return null;
 
   return (

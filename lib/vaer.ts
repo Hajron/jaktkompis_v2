@@ -1,3 +1,5 @@
+import type { Soltider, VaerOyeblikk, VaerPunkt, Vaerdata, Vaerverdier } from '../typer';
+
 // DEL 3: Eksternt REST-API – værdata fra MET Norway (api.met.no).
 //
 // Vilkår som koden følger:
@@ -12,10 +14,55 @@ const USER_AGENT = process.env.EXPO_PUBLIC_MET_USER_AGENT;
 
 const NETTVERKSFEIL = 'Får ikke kontakt med værtjenesten. Sjekk nettforbindelsen og prøv igjen.';
 
-// Svar huskes til de utløper (Expires), så vi ikke spør MET unødvendig ofte.
-const hurtigbuffer = new Map();
+// --- Formen på svarene fra MET (bare feltene appen bruker) ---
 
-function avrund(grader) {
+type MetPunkt = {
+  time: string;
+  data: {
+    instant: {
+      details: {
+        air_temperature: number;
+        wind_speed: number;
+        wind_from_direction: number;
+      };
+    };
+    next_1_hours?: {
+      summary?: { symbol_code?: string };
+      details?: { precipitation_amount?: number };
+    };
+  };
+};
+
+type MetVarsel = {
+  properties?: { timeseries?: MetPunkt[] };
+};
+
+type MetSol = {
+  properties?: {
+    sunrise?: { time?: string | null };
+    sunset?: { time?: string | null };
+  };
+};
+
+// Ett svar i hurtigbufferen. data er unknown fordi bufferen brukes til begge
+// endepunktene – typen settes av den som henter (hentJson<T>).
+type Lagret = {
+  data: unknown;
+  utloper: number;
+  hentet: number;
+};
+
+type Hentet<T> = {
+  data: T;
+  utloper: number;
+  hentet: number;
+  fraBuffer: boolean;
+};
+
+// Svar huskes til de utløper (Expires), så vi ikke spør MET unødvendig ofte.
+const hurtigbuffer = new Map<string, Lagret>();
+
+function avrund(grader: number): number {
   return Number(grader.toFixed(3));
 }
 
@@ -23,17 +70,18 @@ function avrund(grader) {
 // svar som 403 eller 500 må sjekkes med response.ok.
 // Returnerer også når dataene ble hentet, når de utløper og om de kom fra
 // hurtigbufferen, så skjermen kan vise brukeren hvor ferske de er.
-async function hentJson(url) {
+// <T> er en generisk type: den som kaller, bestemmer hvilken form svaret har.
+async function hentJson<T>(url: string): Promise<Hentet<T>> {
   if (!MET_URL || !USER_AGENT) {
     throw new Error('Værtjenesten er ikke satt opp. Sjekk EXPO_PUBLIC_MET_* i .env.');
   }
 
   const lagret = hurtigbuffer.get(url);
   if (lagret && Date.now() < lagret.utloper) {
-    return { ...lagret, fraBuffer: true };
+    return { ...lagret, data: lagret.data as T, fraBuffer: true };
   }
 
-  let svar;
+  let svar: Response;
   try {
     svar = await fetch(url, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
@@ -52,15 +100,15 @@ async function hentJson(url) {
     throw new Error(`Værtjenesten svarte med en feil (${svar.status}). Prøv igjen senere.`);
   }
 
-  const data = await svar.json();
-  const utloper = Date.parse(svar.headers.get('expires')) || Date.now() + 10 * 60 * 1000;
-  const resultat = { data, utloper, hentet: Date.now() };
+  const data = (await svar.json()) as T;
+  const utloper = Date.parse(svar.headers.get('expires') ?? '') || Date.now() + 10 * 60 * 1000;
+  const resultat: Lagret = { data, utloper, hentet: Date.now() };
   hurtigbuffer.set(url, resultat);
-  return { ...resultat, fraBuffer: false };
+  return { data, utloper, hentet: resultat.hentet, fraBuffer: false };
 }
 
 // Gjør om ett tidspunkt i MET-varselet til appens format.
-function tilVaerpunkt(punkt) {
+function tilVaerpunkt(punkt: MetPunkt): VaerPunkt {
   const detaljer = punkt.data.instant.details;
   const nesteTime = punkt.data.next_1_hours;
   return {
@@ -74,9 +122,9 @@ function tilVaerpunkt(punkt) {
 }
 
 // Locationforecast 2.0 (compact): været nå og de neste timene.
-export async function hentVaer(lat, lng) {
+export async function hentVaer(lat: number, lng: number): Promise<Vaerdata> {
   const url = `${MET_URL}/locationforecast/2.0/compact?lat=${avrund(lat)}&lon=${avrund(lng)}`;
-  const { data, hentet, utloper, fraBuffer } = await hentJson(url);
+  const { data, hentet, utloper, fraBuffer } = await hentJson<MetVarsel>(url);
   const serie = data?.properties?.timeseries;
 
   if (!serie || serie.length === 0) {
@@ -93,7 +141,7 @@ export async function hentVaer(lat, lng) {
 }
 
 // Tidssone som «+01:00» – vinter- og sommertid hentes fra telefonen.
-function tidssone() {
+function tidssone(): string {
   const minutter = -new Date().getTimezoneOffset();
   const fortegn = minutter >= 0 ? '+' : '-';
   const timer = String(Math.floor(Math.abs(minutter) / 60)).padStart(2, '0');
@@ -102,11 +150,11 @@ function tidssone() {
 }
 
 // Sunrise 3.0: soloppgang og solnedgang i dag. time er null ved mørketid/midnattssol.
-export async function hentSol(lat, lng) {
+export async function hentSol(lat: number, lng: number): Promise<Soltider> {
   const idag = new Date();
   const dato = `${idag.getFullYear()}-${String(idag.getMonth() + 1).padStart(2, '0')}-${String(idag.getDate()).padStart(2, '0')}`;
   const url = `${MET_URL}/sunrise/3.0/sun?lat=${avrund(lat)}&lon=${avrund(lng)}&date=${dato}&offset=${encodeURIComponent(tidssone())}`;
-  const { data } = await hentJson(url);
+  const { data } = await hentJson<MetSol>(url);
 
   return {
     soloppgang: data?.properties?.sunrise?.time ?? null,
@@ -115,7 +163,7 @@ export async function hentSol(lat, lng) {
 }
 
 // Det som lagres på et logginnlegg (jsonb): bare været i øyeblikket.
-export function lagVaerOyeblikk(naa) {
+export function lagVaerOyeblikk(naa: Vaerverdier): VaerOyeblikk {
   return {
     temperatur: naa.temperatur,
     vindstyrke: naa.vindstyrke,
@@ -128,7 +176,7 @@ export function lagVaerOyeblikk(naa) {
 
 // «SV» fra 225 grader. Vindretning oppgis alltid som retningen vinden kommer FRA.
 const kompass = ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'];
-export function vindretningTekst(grader) {
+export function vindretningTekst(grader: number | null | undefined): string {
   if (grader == null) return '';
   return kompass[Math.round(grader / 45) % 8];
 }

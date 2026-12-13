@@ -2,8 +2,17 @@
 // Supabase sender feil på engelsk og med tekniske koder. Brukeren skal få en
 // melding som sier hva som gikk galt og helst hva de kan gjøre.
 
+// Formen på feil fra Supabase (både Auth og database). Alle feltene er valgfrie,
+// fordi de to typene feil har litt ulike felt.
+export type SupabaseFeil = {
+  code?: string;
+  name?: string;
+  status?: number;
+  message?: string;
+};
+
 // Feilkoder fra Supabase Auth (error.code) og Postgres/PostgREST (error.code).
-const meldingerForKode = {
+const meldingerForKode: Record<string, string> = {
   // Auth
   invalid_credentials: 'Feil e-post eller passord.',
   user_already_exists: 'Det finnes allerede en bruker med denne e-postadressen. Prøv å logge inn.',
@@ -22,7 +31,7 @@ const meldingerForKode = {
 };
 
 // Reserve: kjenner vi ikke koden, ser vi etter kjente ord i den engelske teksten.
-const meldingerForTekst = [
+const meldingerForTekst: { monster: RegExp; melding: string }[] = [
   { monster: /invalid login credentials/i, melding: meldingerForKode.invalid_credentials },
   { monster: /already registered|already exists/i, melding: meldingerForKode.user_already_exists },
   { monster: /email.*invalid|unable to validate email/i, melding: meldingerForKode.email_address_invalid },
@@ -34,7 +43,10 @@ const meldingerForTekst = [
   },
 ];
 
-export function tilNorskFeil(error, standard = 'Noe gikk galt. Prøv igjen.') {
+export function tilNorskFeil(
+  error: SupabaseFeil | null | undefined,
+  standard = 'Noe gikk galt. Prøv igjen.'
+): string {
   if (!error) return standard;
 
   if (error.code && meldingerForKode[error.code]) {
@@ -48,4 +60,11 @@ export function tilNorskFeil(error, standard = 'Noe gikk galt. Prøv igjen.') {
 
   const treff = meldingerForTekst.find((m) => m.monster.test(error.message ?? ''));
   return treff ? treff.melding : standard;
+}
+
+// I TypeScript er feilen i catch (e) av typen unknown – den kan i prinsippet være
+// hva som helst. Denne hjelperen gir alltid en tekst som kan vises.
+export function feilmelding(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  return 'Noe gikk galt. Prøv igjen.';
 }

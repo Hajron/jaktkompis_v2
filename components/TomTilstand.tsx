@@ -1,9 +1,15 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { farger, rom, tekst } from '../theme/theme';
+import type { IkonNavn } from '../typer';
 
 // DEL 6: Egen visning når det ikke finnes data. Brukes som ListEmptyComponent.
-export default function TomTilstand({ tekst: melding, ikon }) {
+type TomTilstandProps = {
+  tekst: string;
+  ikon?: IkonNavn;
+};
+
+export default function TomTilstand({ tekst: melding, ikon }: TomTilstandProps) {
   return (
     <View style={styles.container}>
       {ikon ? <Ionicons name={ikon} size={rom.xl} color={farger.linje} /> : null}

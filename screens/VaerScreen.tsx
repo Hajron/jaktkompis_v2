@@ -5,6 +5,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hentVaer, hentSol } from '../lib/vaer';
 import { hentMinPosisjon } from '../lib/posisjon';
+import { feilmelding } from '../lib/feilmeldinger';
+import type { GpsPosisjon, Soltider, Vaerdata } from '../typer';
 import { formatKlokkeslett, formatPosisjon } from '../lib/format';
 import VaerKort from '../components/VaerKort';
 import VaerIkon from '../components/VaerIkon';
@@ -17,9 +19,9 @@ import { farger, rom, tekst, radius } from '../theme/theme';
 // DEL 6: lasting, feil med «Prøv igjen» og avslått posisjonstillatelse håndteres.
 export default function VaerScreen() {
   const insets = useSafeAreaInsets();
-  const [posisjon, setPosisjon] = useState(null);
-  const [vaer, setVaer] = useState(null);
-  const [sol, setSol] = useState(null);
+  const [posisjon, setPosisjon] = useState<GpsPosisjon | null>(null);
+  const [vaer, setVaer] = useState<Vaerdata | null>(null);
+  const [sol, setSol] = useState<Soltider | null>(null);
   const [laster, setLaster] = useState(true);
   const [oppdaterer, setOppdaterer] = useState(false);
   const [feil, setFeil] = useState('');
@@ -37,7 +39,7 @@ export default function VaerScreen() {
       setVaer(nyttVaer);
       setSol(nySol);
     } catch (e) {
-      setFeil(e.message);
+      setFeil(feilmelding(e));
     } finally {
       setLaster(false);
     }

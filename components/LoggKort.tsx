@@ -2,9 +2,15 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDatoTid } from '../lib/format';
 import { farger, rom, tekst, radius } from '../theme/theme';
+import type { LoggInnlegg } from '../typer';
 
 // Ett innlegg i logglista. Mottar innlegget og hva som skal skje ved trykk.
-export default function LoggKort({ innlegg, onTrykk }) {
+type LoggKortProps = {
+  innlegg: LoggInnlegg;
+  onTrykk: () => void;
+};
+
+export default function LoggKort({ innlegg, onTrykk }: LoggKortProps) {
   const detaljer = [formatDatoTid(innlegg.tidspunkt), innlegg.art].filter(Boolean).join(' · ');
 
   return (

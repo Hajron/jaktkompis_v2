@@ -1,4 +1,6 @@
-import { Pressable, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import {
+  Pressable, Text, ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle,
+} from 'react-native';
 import { farger, rom, tekst, radius, hoyde } from '../theme/theme';
 
 // Felles knapp med fire varianter:
@@ -7,6 +9,17 @@ import { farger, rom, tekst, radius, hoyde } from '../theme/theme';
 //   omriss   – ramme i aksentfarge
 //   fare     – ramme i varselfarge, for logg ut, slett o.l.
 // Mens laster er true vises en spinner og knappen kan ikke trykkes på nytt.
+type Variant = 'primar' | 'sekundar' | 'omriss' | 'fare';
+
+type KnappProps = {
+  tittel: string;
+  onPress: () => void;
+  variant?: Variant;
+  laster?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
 export default function Knapp({
   tittel,
   onPress,
@@ -14,7 +27,7 @@ export default function Knapp({
   laster = false,
   disabled = false,
   style,
-}) {
+}: KnappProps) {
   const deaktivert = disabled || laster;
 
   return (
@@ -32,7 +45,7 @@ export default function Knapp({
       {laster ? (
         <ActivityIndicator color={variant === 'primar' ? farger.flate : farger.aksent} />
       ) : (
-        <Text style={[styles.tekst, styles[`${variant}Tekst`]]}>{tittel}</Text>
+        <Text style={[styles.tekst, styles[`${variant}Tekst` as const]]}>{tittel}</Text>
       )}
     </Pressable>
   );

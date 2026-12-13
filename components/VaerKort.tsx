@@ -1,13 +1,19 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import VaerIkon, { vaerTekst } from './VaerIkon';
 import VindPil from './VindPil';
 import { vindretningTekst } from '../lib/vaer';
 import { formatDesimal } from '../lib/format';
 import { farger, rom, tekst, radius } from '../theme/theme';
+import type { Vaerverdier } from '../typer';
 
 // Viser ett værpunkt: { temperatur, vindstyrke, vindFra, nedbor, symbol }.
 // Brukes både på værskjermen og på logginnlegg (lagret øyeblikksbilde).
-export default function VaerKort({ vaer, style }) {
+type VaerKortProps = {
+  vaer: Vaerverdier;
+  style?: StyleProp<ViewStyle>;
+};
+
+export default function VaerKort({ vaer, style }: VaerKortProps) {
   const vind = `${formatDesimal(vaer.vindstyrke)} m/s fra ${vindretningTekst(vaer.vindFra)}`;
 
   return (

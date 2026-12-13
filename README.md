@@ -7,7 +7,8 @@ Hvert innlegg kan få posisjon fra GPS og et øyeblikksbilde av været fra MET N
 Værskjermen viser vind, temperatur og soltider der du står, og kartet viser
 innleggene dine på Kartverkets topografiske kart.
 
-Mappeeksamen (arbeidskrav 3) i React Native, Gokstad Akademiet, høst 2026.
+**Versjon 2:** samme app som eksamensversjonen, skrevet om til TypeScript.
+Eksamensversjonen i JavaScript ligger i repoet `jaktkompis`.
 
 ---
 
@@ -28,6 +29,12 @@ npx expo start
 ```
 
 Skann QR-koden med kameraet (iPhone) eller i Expo Go (Android).
+
+Sjekk typene uten å starte appen:
+
+```bash
+npx tsc --noEmit
+```
 
 Endrer du `.env` etter at Metro har startet, må den startes på nytt med
 `npx expo start --clear`. Miljøvariablene leses bare ved oppstart.
@@ -86,7 +93,7 @@ og egen visning når det ikke finnes data.
 
 | Del | Valg |
 | :--- | :--- |
-| Rammeverk | React Native 0.86 med Expo SDK 57 (JavaScript) |
+| Rammeverk | React Native 0.86 med Expo SDK 57 (TypeScript, `strict`) |
 | Navigasjon | React Navigation 7: bunnmeny (tabs) med stack i Logg-fanen |
 | Tilstand | `useState`, og Context (`AuthContext`) for innloggingen |
 | Backend | Supabase: autentisering (e-post/passord) og Postgres med Row Level Security |
@@ -115,10 +122,11 @@ RLS sørger for at en bruker bare kan se og endre sine egne innlegg.
 ```
 App.js                 AuthProvider og valg mellom innlogging og appen
 context/               AuthContext (økt, bruker, loggUt)
-navigation/            Bunnmeny og stack
+navigation/            Bunnmeny, stack og typene for skjermparametere
 screens/               Én fil per skjerm
 components/            Gjenbrukbare komponenter (Felt, Knapp, FeilBoks, VaerKort …)
 lib/                   All kontakt med Supabase, MET og GPS, pluss formatering
+typer/                 Datamodellene (LoggInnlegg, VaerPunkt …) og miljøvariablene
 theme/                 Farger, avstander og typografi
 supabase/              SQL for databasen
 ```

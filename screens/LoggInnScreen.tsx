@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  Text, StyleSheet, KeyboardAvoidingView, ScrollView, Platform,
+  Text, StyleSheet, KeyboardAvoidingView, ScrollView, Platform, type TextInput,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { tilNorskFeil } from '../lib/feilmeldinger';
@@ -11,30 +11,33 @@ import { farger, rom, tekst, radius } from '../theme/theme';
 
 const MIN_PASSORD = 8;
 
+type Modus = 'innlogging' | 'registrering';
+type Skjemafeil = { epost?: string; passord?: string; gjentaPassord?: string };
+
 // DEL 1: Innlogging og registrering i én skjerm med to moduser.
 // Ved suksess navigerer ikke skjermen selv: AuthContext får beskjed fra
 // Supabase, og App.js bytter til resten av appen.
 export default function LoggInnScreen() {
-  const [modus, setModus] = useState('innlogging'); // eller 'registrering'
+  const [modus, setModus] = useState<Modus>('innlogging');
   const [epost, setEpost] = useState('');
   const [passord, setPassord] = useState('');
   const [gjentaPassord, setGjentaPassord] = useState('');
-  const [feil, setFeil] = useState({});
+  const [feil, setFeil] = useState<Skjemafeil>({});
   const [serverFeil, setServerFeil] = useState('');
   const [epostFinnes, setEpostFinnes] = useState(false);
   const [info, setInfo] = useState('');
   const [laster, setLaster] = useState(false);
 
   // Refs brukes til å hoppe til neste felt med «Neste» på tastaturet.
-  const passordRef = useRef(null);
-  const gjentaRef = useRef(null);
+  const passordRef = useRef<TextInput>(null);
+  const gjentaRef = useRef<TextInput>(null);
 
   const erRegistrering = modus === 'registrering';
 
   // DEL 5: validering før kallet sendes.
   // Lengdekravet gjelder bare nye passord – eksisterende brukere skal kunne logge inn.
   function validerSkjema() {
-    const nyeFeil = {};
+    const nyeFeil: Skjemafeil = {};
 
     if (!epost.trim()) {
       nyeFeil.epost = 'E-post må fylles ut';
@@ -62,19 +65,19 @@ export default function LoggInnScreen() {
 
   // Når brukeren endrer et felt, fjernes feilmeldingene som gjaldt det gamle innholdet.
   // Serverfeilen (f.eks. «e-posten finnes») gjelder e-posten, så den fjernes også.
-  function endreEpost(tekst) {
+  function endreEpost(tekst: string) {
     setEpost(tekst);
     setFeil((gamle) => ({ ...gamle, epost: undefined }));
     setServerFeil('');
     setEpostFinnes(false);
   }
 
-  function endrePassord(tekst) {
+  function endrePassord(tekst: string) {
     setPassord(tekst);
     setFeil((gamle) => ({ ...gamle, passord: undefined, gjentaPassord: undefined }));
   }
 
-  function endreGjentaPassord(tekst) {
+  function endreGjentaPassord(tekst: string) {
     setGjentaPassord(tekst);
     setFeil((gamle) => ({ ...gamle, gjentaPassord: undefined }));
   }

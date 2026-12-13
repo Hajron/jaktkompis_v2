@@ -2,6 +2,9 @@ import { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { hentLoggInnlegg, slettLogg } from '../lib/logg';
+import { feilmelding } from '../lib/feilmeldinger';
+import type { LoggInnlegg } from '../typer';
+import type { LoggSkjermProps } from '../navigation/typer';
 import { formatDatoTid, formatPosisjon } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import InfoRad from '../components/InfoRad';
@@ -14,10 +17,10 @@ import { farger, rom, tekst, radius } from '../theme/theme';
 // DEL 2: Read (ett innlegg) og Delete.
 // Bare id sendes med i navigasjonen. Innlegget hentes på nytt hver gang
 // skjermen får fokus, så endringer fra skjemaet vises med en gang.
-export default function LoggDetaljScreen({ route, navigation }) {
+export default function LoggDetaljScreen({ route, navigation }: LoggSkjermProps<'LoggDetalj'>) {
   const { id } = route.params;
   const { bruker } = useAuth();
-  const [innlegg, setInnlegg] = useState(null);
+  const [innlegg, setInnlegg] = useState<LoggInnlegg | null>(null);
   const [laster, setLaster] = useState(true);
   const [feil, setFeil] = useState('');
   const [sletter, setSletter] = useState(false);
@@ -27,7 +30,7 @@ export default function LoggDetaljScreen({ route, navigation }) {
     try {
       setInnlegg(await hentLoggInnlegg(id));
     } catch (e) {
-      setFeil(e.message);
+      setFeil(feilmelding(e));
     } finally {
       setLaster(false);
     }
@@ -43,7 +46,7 @@ export default function LoggDetaljScreen({ route, navigation }) {
   function bekreftSletting() {
     Alert.alert(
       'Slette innlegget?',
-      `«${innlegg.tittel}» slettes for godt.`,
+      `«${innlegg?.tittel ?? ''}» slettes for godt.`,
       [
         { text: 'Avbryt', style: 'cancel' },
         { text: 'Slett', style: 'destructive', onPress: slett },
@@ -58,7 +61,7 @@ export default function LoggDetaljScreen({ route, navigation }) {
       navigation.goBack();
     } catch (e) {
       setSletter(false);
-      Alert.alert('Kunne ikke slette', e.message);
+      Alert.alert('Kunne ikke slette', feilmelding(e));
     }
   }
 
@@ -94,7 +97,11 @@ export default function LoggDetaljScreen({ route, navigation }) {
         <InfoRad etikett="Antall" verdi={innlegg.antall} />
         <InfoRad
           etikett="Posisjon"
-          verdi={innlegg.lat != null ? formatPosisjon(innlegg.lat, innlegg.lng) : null}
+          verdi={
+            innlegg.lat != null && innlegg.lng != null
+              ? formatPosisjon(innlegg.lat, innlegg.lng)
+              : null
+          }
         />
       </View>
 

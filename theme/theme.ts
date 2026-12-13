@@ -1,5 +1,7 @@
 // Samlet design: farger, avstander, størrelser og typografi.
 // Ingen tall eller fargekoder skrives direkte i StyleSheet – alt hentes herfra.
+// «as const» gjør verdiene til faste typer (f.eks. fontWeight: '600', ikke string),
+// som StyleSheet krever.
 
 export const farger = {
   bakgrunn: '#FAF9F6',
@@ -11,7 +13,7 @@ export const farger = {
   aksentSvak: '#EEF1EA',
   varsel: '#B4552D',
   varselSvak: '#F8E8E0',
-};
+} as const;
 
 // Avstandsskala i multipler av 4.
 export const rom = {
@@ -20,14 +22,14 @@ export const rom = {
   m: 16,
   l: 24,
   xl: 32,
-};
+} as const;
 
 // Faste høyder for trykkbare elementer (minst 44 punkter for fingre).
 export const hoyde = {
   ikonknapp: 44,
   knapp: 50,
   tekstfeltStort: 100,
-};
+} as const;
 
 export const tekst = {
   tittel: { fontSize: 28, fontWeight: '700' },
@@ -41,9 +43,9 @@ export const tekst = {
     letterSpacing: 0.5,
   },
   fane: { fontSize: 12, fontWeight: '600' },
-};
+} as const;
 
 export const radius = {
   s: 4,
   m: 8,
-};
+} as const;

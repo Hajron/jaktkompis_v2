@@ -9,9 +9,11 @@ import LoggSkjemaScreen from '../screens/LoggSkjemaScreen';
 import VaerScreen from '../screens/VaerScreen';
 import ProfilScreen from '../screens/ProfilScreen';
 import { farger, rom, tekst } from '../theme/theme';
+import type { FaneParams, LoggStackParams } from './typer';
 
-const Stack = createNativeStackNavigator();
-const Tab = createBottomTabNavigator();
+// Typene sier hvilke skjermer som finnes og hvilke parametere de tar.
+const Stack = createNativeStackNavigator<LoggStackParams>();
+const Tab = createBottomTabNavigator<FaneParams>();
 
 // Stack = skjerm over skjerm, med tilbakeknapp.
 // Jaktloggen: liste → detalj → skjema (nytt eller rediger).
@@ -41,9 +43,13 @@ function LoggStack() {
 }
 
 // Ikon for hver fane. Fylt ikon når fanen er valgt, omriss ellers.
-function fanIkon(navn) {
-  return ({ color, size, focused }) => (
-    <Ionicons name={focused ? navn : `${navn}-outline`} size={size} color={color} />
+// «as const» gjør `${navn}-outline` til en fast type (f.eks. 'map-outline'),
+// så kompilatoren kan sjekke at ikonet finnes.
+type FaneIkon = 'map' | 'book' | 'partly-sunny' | 'person';
+
+function fanIkon(navn: FaneIkon) {
+  return ({ color, size, focused }: { color: string; size: number; focused: boolean }) => (
+    <Ionicons name={focused ? navn : (`${navn}-outline` as const)} size={size} color={color} />
   );
 }
 

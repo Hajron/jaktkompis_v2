@@ -6,6 +6,9 @@ import { hentLoggInnlegg, opprettLogg, oppdaterLogg } from '../lib/logg';
 import { hentMinPosisjon } from '../lib/posisjon';
 import { hentVaer, lagVaerOyeblikk } from '../lib/vaer';
 import { formatPosisjon } from '../lib/format';
+import { feilmelding } from '../lib/feilmeldinger';
+import type { LoggInnlegg, Posisjon, VaerOyeblikk } from '../typer';
+import type { LoggSkjermProps } from '../navigation/typer';
 import VaerKort from '../components/VaerKort';
 import Felt from '../components/Felt';
 import Knapp from '../components/Knapp';
@@ -17,9 +20,11 @@ const MAKS_TITTEL = 80;
 const MAKS_ART = 50;
 const MAKS_NOTAT = 1000;
 
+type Skjemafeil = { tittel?: string; art?: string; antall?: string; notat?: string };
+
 // DEL 2 + 5: Samme skjema brukes til å opprette (Create) og endre (Update).
 // Får skjermen en id i route.params, er det redigering.
-export default function LoggSkjemaScreen({ route, navigation }) {
+export default function LoggSkjemaScreen({ route, navigation }: LoggSkjermProps<'LoggSkjema'>) {
   const id = route.params?.id;
   const erRedigering = Boolean(id);
 
@@ -30,49 +35,54 @@ export default function LoggSkjemaScreen({ route, navigation }) {
   const [notat, setNotat] = useState('');
 
   // DEL 3: valgfri posisjon (GPS) og vær (MET) på innlegget
-  const [posisjon, setPosisjon] = useState(null); // { lat, lng } eller null
-  const [vaer, setVaer] = useState(null); // øyeblikksbilde eller null
+  const [posisjon, setPosisjon] = useState<Posisjon | null>(null);
+  const [vaer, setVaer] = useState<VaerOyeblikk | null>(null);
   const [henterPosisjon, setHenterPosisjon] = useState(false);
   const [henterVaer, setHenterVaer] = useState(false);
   const [tilleggsFeil, setTilleggsFeil] = useState('');
 
   // Ved redigering tas det opprinnelige innlegget vare på, så felt skjemaet
   // ikke viser (tidspunkt, posisjon, vær) ikke blir overskrevet med null.
-  const [original, setOriginal] = useState(null);
+  const [original, setOriginal] = useState<LoggInnlegg | null>(null);
 
-  const [feil, setFeil] = useState({});
+  const [feil, setFeil] = useState<Skjemafeil>({});
   const [serverFeil, setServerFeil] = useState('');
   const [laster, setLaster] = useState(erRedigering);
   const [lagrer, setLagrer] = useState(false);
 
   // Fyller skjemaet med eksisterende verdier ved redigering.
   useEffect(() => {
-    if (!erRedigering) return;
+    // Sjekker id direkte (ikke erRedigering): da vet TypeScript at id er string.
+    if (!id) return;
 
-    async function hentEksisterende() {
+    // id sendes inn som parameter. En funksjonsdeklarasjon løftes til toppen
+    // (hoisting), så TypeScript kan ikke stole på sjekken over inne i den.
+    async function hentEksisterende(innleggId: string) {
       try {
-        const innlegg = await hentLoggInnlegg(id);
+        const innlegg = await hentLoggInnlegg(innleggId);
         setOriginal(innlegg);
         setTittel(innlegg.tittel);
         setArt(innlegg.art ?? '');
         setFelt(innlegg.felt);
         setAntall(innlegg.antall != null ? String(innlegg.antall) : '');
         setNotat(innlegg.notat ?? '');
-        setPosisjon(innlegg.lat != null ? { lat: innlegg.lat, lng: innlegg.lng } : null);
+        setPosisjon(
+          innlegg.lat != null && innlegg.lng != null ? { lat: innlegg.lat, lng: innlegg.lng } : null
+        );
         setVaer(innlegg.vaer);
       } catch (e) {
-        setServerFeil(e.message);
+        setServerFeil(feilmelding(e));
       } finally {
         setLaster(false);
       }
     }
 
-    hentEksisterende();
-  }, [id, erRedigering]);
+    hentEksisterende(id);
+  }, [id]);
 
   // DEL 5: validering før innsending. Reglene speiler check-reglene i databasen.
   function validerSkjema() {
-    const nyeFeil = {};
+    const nyeFeil: Skjemafeil = {};
     const t = tittel.trim();
 
     if (!t) {
@@ -107,7 +117,7 @@ export default function LoggSkjemaScreen({ route, navigation }) {
       const pos = await hentMinPosisjon();
       setPosisjon({ lat: pos.lat, lng: pos.lng });
     } catch (e) {
-      setTilleggsFeil(e.message);
+      setTilleggsFeil(feilmelding(e));
     } finally {
       setHenterPosisjon(false);
     }
@@ -127,7 +137,7 @@ export default function LoggSkjemaScreen({ route, navigation }) {
       const { naa } = await hentVaer(pos.lat, pos.lng);
       setVaer(lagVaerOyeblikk(naa));
     } catch (e) {
-      setTilleggsFeil(e.message);
+      setTilleggsFeil(feilmelding(e));
     } finally {
       setHenterVaer(false);
     }
@@ -152,7 +162,7 @@ export default function LoggSkjemaScreen({ route, navigation }) {
     };
 
     try {
-      if (erRedigering) {
+      if (id) {
         await oppdaterLogg(id, innlegg);
       } else {
         await opprettLogg(innlegg);
@@ -160,7 +170,7 @@ export default function LoggSkjemaScreen({ route, navigation }) {
       // Lista og detaljskjermen henter på nytt når de får fokus.
       navigation.goBack();
     } catch (e) {
-      setServerFeil(e.message);
+      setServerFeil(feilmelding(e));
       setLagrer(false);
     }
   }
